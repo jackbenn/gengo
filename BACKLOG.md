@@ -49,12 +49,12 @@ waiting. `get_connection` currently keeps each connection alive with an
 
 ## [GENGO-3] Keep games across a game-server restart
 
-- **Status:** idea
-- **Priority:** unknown
+- **Status:** ready
+- **Priority:** P3
 - **Size:** multi
 - **Depends on:** none
 - **Tags:** server, ui, stability
-- **Related:** INFRA-2, INFRA-3
+- **Related:** INFRA-2, INFRA-3, GENGO-2
 
 All game state lives in memory in `gengo-ws`, so any restart of that container
 (a deploy, a crash, a host reboot) ends every game in progress. INFRA-2 and
@@ -67,6 +67,31 @@ after their websocket drops and re-identify themselves as a player of their game
 which needs some notion of a player token. The unused `--database` option
 (postgres via `psycopg2`) is an older take on saving finished games; it could be
 removed or folded into this.
+
+**Decided 2026-11-04:**
+
+- **Store:** SQLite (or a file per game) on a new Docker volume for
+  `gengo-ws`, written as each move is played and read back on start. Remove
+  the `--database` option and its Postgres code (`Game.save`, `Game.load`,
+  `sql/create_tables.sql`, `psycopg2-binary`) rather than build on it.
+- **Player identity:** when a player creates or joins a game, the server gives
+  them a random token. The page keeps it (in the URL or `localStorage`) and,
+  after its websocket drops, reconnects with the game name and token to take
+  back its seat.
+- **A dropped connection no longer ends the game at once.** This reverses part
+  of GENGO-2: a restart drops every connection together, and so does a brief
+  network blip. The server holds the seat for a grace period (a few minutes,
+  say 2), and tells the other player their opponent is reconnecting. Only when
+  the grace period runs out does the game end with GENGO-2's "Your opponent
+  left" message. A waiting game whose creator has gone could keep its
+  immediate removal, or get the same grace period; decide while building it.
+
+### Acceptance criteria
+- [ ] Restarting `gengo-ws` mid-game, both pages reconnect and the game carries on from the same position, with the same player to move
+- [ ] A player who reloads the page, or whose connection drops briefly, gets their seat back
+- [ ] A player who does not come back within the grace period is treated as gone, and the other is told, as in GENGO-2
+- [ ] A wrong token, or a token for another game, cannot take a seat
+- [ ] The `--database` option and the Postgres code are gone
 
 ### Notes
 - 2026-10-31: What `--database` does now (found by repo-docs): only when that
