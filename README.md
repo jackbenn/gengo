@@ -12,13 +12,25 @@ Gengo is a generalized version of go that allows stones to be placed on a finer-
 
 ### Setup
 
-Python 3.11, as in the deployed images (3.8 and 3.10 also work).
+Python 3.11, as in the deployed images (3.8 and 3.10 also work);
+`.python-version` pins it. With [uv](https://docs.astral.sh/uv/):
+
+```
+uv venv
+source .venv/bin/activate
+uv pip install -r requirements.txt
+```
+
+Without uv, name a Python 3.11 (`python3.11`) in place of `python3` if yours
+is another version:
 
 ```
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
+
+The commands below assume the venv is active.
 
 ### Command-line application
 
@@ -63,7 +75,7 @@ To play from another machine, run Flask with `--host=0.0.0.0`, set `GENGO_WS_URL
 ### Tests
 
 ```
-pip install -r requirements-dev.txt
+uv pip install -r requirements-dev.txt      # or pip, in a venv made without uv
 pytest
 ```
 
